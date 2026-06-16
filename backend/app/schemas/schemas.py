@@ -135,6 +135,7 @@ class BillOut(BaseModel):
     house: Optional[HouseOut] = None
     fee_item: Optional[FeeItemOut] = None
     community: Optional[CommunityOut] = None
+    payment_records: Optional[List["PaymentRecordOut"]] = None
 
     class Config:
         from_attributes = True
@@ -153,7 +154,30 @@ class PaymentCreate(BaseModel):
     bill_id: int
     amount: Decimal
     payment_method: str = "cash"
+    use_prepay: Decimal = Decimal("0")
     remark: Optional[str] = None
+
+class PaymentRecordOut(BaseModel):
+    id: int
+    bill_id: int
+    amount: Decimal
+    payment_method: str
+    from_prepay: Decimal
+    remark: Optional[str] = None
+    paid_at: datetime
+    operator_id: Optional[int] = None
+
+    class Config:
+        from_attributes = True
+
+class PrepayBalanceOut(BaseModel):
+    id: int
+    house_id: int
+    balance: Decimal
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
 
 class RepairOrderOut(BaseModel):
     id: int

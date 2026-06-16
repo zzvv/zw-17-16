@@ -11,6 +11,7 @@ class UserRole(str, enum.Enum):
 
 class BillStatus(str, enum.Enum):
     UNPAID = "unpaid"
+    PARTIAL = "partial"
     PAID = "paid"
     OVERDUE = "overdue"
 
@@ -111,6 +112,28 @@ class Bill(Base):
     house = relationship("House")
     fee_item = relationship("FeeItem")
     community = relationship("Community")
+    payment_records = relationship("PaymentRecord", back_populates="bill", order_by="PaymentRecord.paid_at")
+
+class PaymentRecord(Base):
+    __tablename__ = "payment_records"
+    id = Column(Integer, primary_key=True, index=True)
+    bill_id = Column(Integer, ForeignKey("bills.id"), nullable=False)
+    amount = Column(DECIMAL(10, 2), nullable=False)
+    payment_method = Column(String(30), default="cash")
+    from_prepay = Column(DECIMAL(10, 2), default=0)
+    remark = Column(Text)
+    paid_at = Column(DateTime, server_default=func.now())
+    operator_id = Column(Integer, ForeignKey("users.id"))
+    bill = relationship("Bill", back_populates="payment_records")
+    operator = relationship("User")
+
+class PrepayBalance(Base):
+    __tablename__ = "prepay_balances"
+    id = Column(Integer, primary_key=True, index=True)
+    house_id = Column(Integer, ForeignKey("houses.id"), unique=True, nullable=False)
+    balance = Column(DECIMAL(10, 2), default=0)
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+    house = relationship("House")
 
 class RepairOrder(Base):
     __tablename__ = "repair_orders"

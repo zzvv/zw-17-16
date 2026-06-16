@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS bills (
     amount DECIMAL(10,2) NOT NULL,
     paid_amount DECIMAL(10,2) DEFAULT 0,
     late_fee DECIMAL(10,2) DEFAULT 0,
-    status ENUM('unpaid','paid','overdue') DEFAULT 'unpaid',
+    status ENUM('unpaid','partial','paid','overdue') DEFAULT 'unpaid',
     due_date DATETIME NOT NULL,
     paid_at DATETIME,
     remark TEXT,
@@ -81,6 +81,27 @@ CREATE TABLE IF NOT EXISTS bills (
     FOREIGN KEY (community_id) REFERENCES communities(id),
     FOREIGN KEY (house_id) REFERENCES houses(id),
     FOREIGN KEY (fee_item_id) REFERENCES fee_items(id)
+);
+
+CREATE TABLE IF NOT EXISTS payment_records (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    bill_id INT NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    payment_method VARCHAR(30) DEFAULT 'cash',
+    from_prepay DECIMAL(10,2) DEFAULT 0,
+    remark TEXT,
+    paid_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    operator_id INT,
+    FOREIGN KEY (bill_id) REFERENCES bills(id),
+    FOREIGN KEY (operator_id) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS prepay_balances (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    house_id INT NOT NULL UNIQUE,
+    balance DECIMAL(10,2) DEFAULT 0,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (house_id) REFERENCES houses(id)
 );
 
 CREATE TABLE IF NOT EXISTS repair_orders (
