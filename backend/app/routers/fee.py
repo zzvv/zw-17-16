@@ -7,7 +7,7 @@ from app.core.database import get_db
 from app.models.models import FeeItem, Bill, PaymentRecord, PrepayBalance, BillStatus
 from app.schemas.schemas import (
     FeeItemOut, FeeItemCreate, BillOut, BillCreate,
-    PaymentCreate, PaymentRecordOut, PrepayBalanceOut
+    PaymentCreate, PaymentRecordOut, PrepayBalanceOut, PrepayCreate
 )
 from app.routers.auth import get_current_user, require_role
 
@@ -131,13 +131,19 @@ def get_prepay_balance(house_id: int, db: Session = Depends(get_db)):
     return prepay
 
 @router.post("/prepay/{house_id}")
-def add_prepay(house_id: int, amount: Decimal = ..., db: Session = Depends(get_db), _=require_role("admin", "manager")):
-    if amount <= 0:
+def add_prepay(house_id: int, data: PrepayCreate, db: Session = Depends(get_db), _=require_role("admin", "manager")):
+    if data.amount <= 0:
         raise HTTPException(status_code=400, detail="充值金额必须大于0")
     prepay = db.query(PrepayBalance).filter(PrepayBalance.house_id == house_id).first()
     if not prepay:
         prepay = PrepayBalance(house_id=house_id, balance=Decimal("0"))
         db.add(prepay)
-    prepay.balance = Decimal(str(round(float(prepay.balance) + float(amount), 2)))
+    prepay.balance = Decimal(str(round(float(prepay.balance) + float(data.amount), 2)))
     db.commit()
-    return {"message": f"预存充值成功，当前余额 {prepay.balance}"}
+    db.refresh(prepay)
+    return {
+        "message": f"预存充值成功",
+        "house_id": house_id,
+        "amount": float(data.amount),
+        "balance": float(prepay.balance)
+    }

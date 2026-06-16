@@ -179,6 +179,10 @@ class PrepayBalanceOut(BaseModel):
     class Config:
         from_attributes = True
 
+class PrepayCreate(BaseModel):
+    amount: Decimal
+    remark: Optional[str] = None
+
 class RepairOrderOut(BaseModel):
     id: int
     order_no: str
